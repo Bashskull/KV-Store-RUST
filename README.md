@@ -65,4 +65,4 @@ unbounded log growth — production systems solve this with compaction.
 **Why `Arc::clone()` per task instead of a global?**
 Rust's ownership model prevents sharing references across thread boundaries
 without `Arc`. Cloning the `Arc` is cheap — it increments a counter, not
-the data. All tasks point to the same `HashMap`.
+the data. All tasks point to the same `HashMap`.# KV-Store-RUST
