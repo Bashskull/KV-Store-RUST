@@ -1,0 +1,5 @@
+SET name meow
+SET age 70
+DEL age
+SET house gurugram
+SET phone tung tung

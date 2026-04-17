@@ -1,0 +1,186 @@
+//phase two//////////////////////////////////////////////////
+// use std::collections::HashMap;
+
+// // This is your entire database — a HashMap wrapped in a struct
+// pub struct KvStore {
+//     data: HashMap<String, String>,
+// }
+
+// impl KvStore {
+//     // Creates a new empty store
+//     pub fn new() -> KvStore {
+//         KvStore {
+//             data: HashMap::new(),
+//         }
+//     }
+
+//     // SET — insert or overwrite a key
+//     // Takes ownership of both key and value (they're moved in)
+//     pub fn set(&mut self, key: String, value: String) {
+//         self.data.insert(key, value);
+//     }
+
+//     // GET — returns a copy of the value, or None if key doesn't exist
+//     // We return Option<String> — the caller must handle both cases
+//     pub fn get(&self, key: &str) -> Option<String> {
+//         self.data.get(key).cloned()  // .cloned() converts Option<&String> to Option<String>
+//     }
+
+//     // DELETE — removes a key, returns the old value if it existed
+//     pub fn delete(&mut self, key: &str) -> Option<String> {
+//         self.data.remove(key)
+//     }
+// }
+
+// // ─── Tests live right here in the same file ──────────────────────────────────
+// #[cfg(test)]
+// mod tests {
+//     use super::*;   // bring KvStore into scope
+
+//     #[test]
+//     fn test_set_and_get() {
+//         let mut store = KvStore::new();
+//         store.set(String::from("name"), String::from("Alice"));
+//         assert_eq!(store.get("name"), Some(String::from("Alice")));
+//     }
+
+//     #[test]
+//     fn test_get_missing_key() {
+//         let store = KvStore::new();
+//         assert_eq!(store.get("ghost"), None);
+//     }
+
+//     #[test]
+//     fn test_overwrite_key() {
+//         let mut store = KvStore::new();
+//         store.set(String::from("city"), String::from("Mumbai"));
+//         store.set(String::from("city"), String::from("Pune"));
+//         assert_eq!(store.get("city"), Some(String::from("Pune")));
+//     }
+
+//     #[test]
+//     fn test_delete_existing_key() {
+//         let mut store = KvStore::new();
+//         store.set(String::from("x"), String::from("10"));
+//         let removed = store.delete("x");
+//         assert_eq!(removed, Some(String::from("10")));  // returned the old value
+//         assert_eq!(store.get("x"), None);               // gone from store
+//     }
+
+//     #[test]
+//     fn test_delete_missing_key() {
+//         let mut store = KvStore::new();
+//         assert_eq!(store.delete("nope"), None);  // shouldn't panic, just return None
+//     }
+// }
+//phase three////////////////////////
+// use std:: collections :: HashMap;
+// use std::sync::{Arc, RwLock};
+// use std:: thread;
+
+// // The store now holds an Arc<RwLock<HashMap>> instead of a raw HashMap.
+// // Arc = shared ownership across threads
+// // RwLock = many readers OR one writer at a time
+// #[derive(Clone)]  // Clone lets us do Arc::clone() on the whole KvStore
+// pub struct KvStore{
+//     data: Arc<RwLock<HashMap<String,String>>>,
+// }
+// impl KvStore {
+//     //empty kvstore
+//     pub fn new()->KvStore {
+//         KvStore{
+//             data: Arc::new(RwLock:: new(HashMap::new())),   
+//         }
+//     }
+//     //SET-insert or overwrite the key
+//     //sets the key and value in the hashmap
+//     pub fn set(&self, key : String, value : String){
+//         //&self->borrowed struct without ownership
+//         // .write() blocks until no readers or writers hold the lock
+//         // .unwrap() — if the lock is "poisoned" (a thread panicked while holding it), panic here too
+//         let mut map=self.data.write().unwrap();
+//         map.insert(key,value);
+//     }
+//     //get-return a copy of value or None if key dont exist.
+//     //to be exact, Option<String> is returned, caller has to handle both cases.
+//     pub fn get(&self,key : &str)->Option<String>{
+//         //Option<&String> is a pointer to a string while Option<String> is a real string::borrowed view
+//         //self returns &string as hashmap still owns the data:: owner view
+//         //.cloned() solves this issue
+//         let map=self.data.read().unwrap();
+//         map.get(key).cloned()// .cloned() converts Option<&String> to Option<String>
+//     }
+
+//     //delete-remove a key and return old value if existed
+//     pub fn delete(&self,key : &str)->Option<String>{
+//         let mut map=self.data.write().unwrap();
+//         map.remove(key)
+//     }
+// }
+
+// //tests
+// //this type of coding only works when running tests
+// #[cfg(test)]
+// //tests is just a module
+// mod tests {
+//     //Bring everything from parent namespace into this one
+//     use super::*;
+//     #[test]
+//     fn test_set_and_get() {
+//         let store = KvStore::new();
+//         store.set(String::from("name"),String::from("Alice"));
+//         //this tests if both are same?
+//         //eg-> assert_eq!(a,b);
+//         //true if a==b
+//         //false else
+//         assert_eq!(store.get("name"),Some(String::from("Alice")))
+//     }
+//     #[test]
+//     fn test_get_missing_key() {
+//         let store=KvStore::new();
+//         assert_eq!(store.get("ghost"),None);
+//     }
+//     #[test]
+//     fn test_overwrite_key() {
+//         let mut store=KvStore::new();
+//         store.set(String::from("city"), String :: from("Delhi"));
+//         store.set(String::from("city"), String :: from("Noida"));
+//         assert_eq!(store.get("city"), Some(String::from ("Noida")));
+//     }
+//     #[test]
+//     fn test_delete_existing_key(){
+//         let store=KvStore::new();
+//         store.set(String::from ("y"),String::from("10"));
+//         let removed=store.delete("y");
+//         assert_eq!(removed,Some(String::from("10")));//return old value
+//         assert_eq!(store.get("y"),None);//checking completely gone
+//     }
+
+//     #[test]
+//     fn test_delete_missing_key() {
+//         let store=KvStore::new();
+//         assert_eq!(store.delete("nope"), None);
+//     }
+//     #[test]
+//     fn test_concurrent_writes(){
+//         let store = KvStore::new();
+//         let mut handles =vec![];
+//         for i in 0..10 {
+//             let store_clone=store.clone();
+//             let handle =thread::spawn(move || {
+//                 let key=format!("key{}",i);
+//                 let value=format!("val{}",i);
+//                 store_clone.set(key,value);
+//             });
+//             handles.push(handle);
+//         }
+//         for handle in handles {
+//             handle.join().unwrap();
+//         }
+//         for i in 0..10{
+//             let key=format!("key{}",i);
+//             let value=format!("val{}",i);
+//             assert_eq!(store.get(&key),Some(value));
+//         }
+//     }
+// }

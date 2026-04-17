@@ -1,0 +1,211 @@
+//####################//learning rust basics//#######################################
+// fn main() {
+//     // In Rust, every value has ONE owner.
+//     // When the owner goes out of scope, the value is dropped (freed from memory).
+
+//     let s1 = String::from("hello");
+
+//     // This MOVES s1 into s2. s1 no longer exists.
+//     let s2 = s1;
+
+//     //println!("{}", s1); // ← THIS WOULD NOT COMPILE. s1 was moved.
+//     println!("{}", s2); // This works fine.
+
+//     // If you want BOTH to be valid, you must clone:
+//     let s3 = String::from("world");
+//     let s4 = s3.clone();
+//     println!("{} {}", s3, s4); // Both work because s4 is a deep copy.
+
+//     // BORROWING — you can lend a reference without giving up ownership.
+//     let s5 = String::from("rust");
+//     print_it(&s5);         // pass a reference (borrow)
+//     println!("{}", s5);    // s5 still valid because we only borrowed it
+// }
+
+// fn print_it(s: &String) {   // & means "reference to" — we borrow, not own
+//     println!("{}", s);
+// }
+
+//#########################learning rust structs//####################################################
+// A struct is like a class — it groups data together.
+// struct Counter {
+//     count: u32,   // u32 = unsigned 32-bit integer (always positive)
+// }
+// struct Adder{
+//     num1: u16,
+//     num2: u16,
+// }
+// impl Adder{
+//     fn new(num1:u16,num2:u16)->Adder {
+//         Adder {num1,num2 }
+//     }
+//     fn add(&self)->u16{
+//         self.num1 + self.num2
+//     }
+// }
+
+// // impl block is where you define methods on the struct
+// impl Counter {
+//     // "Constructor" — by convention called new()
+//     fn new() -> Counter {
+//         Counter { count: 0 }
+//     }
+
+//     // &mut self means: borrow self mutably (we're changing it)
+//     fn increment(&mut self) {
+//         self.count += 1;
+//     }
+
+//     // &self means: borrow self immutably (we're only reading)
+//     fn value(&self) -> u32 {
+//         self.count
+//     }
+// }
+
+// fn main() {
+//     let mut c = Counter::new();  // mut = mutable, needed to call increment()
+//     let mut d = Counter::new();
+//     c.increment();
+//     d.increment();
+//     d.increment();
+//     let a=Adder::new(10,20);
+//     let result=a.add();
+//     println!("answer of addition is {}",result);
+//     println!("apka hogya d={}",d.value());
+//     println!("Count: {}", c.value()); // prints 3
+// }
+//###############option and hashmap//########################################
+// use std::collections::HashMap;
+
+// fn main() {
+//     // HashMap<K, V> — key-value store in the standard library
+//     let mut map: HashMap<String, String> = HashMap::new();
+
+//     map.insert(String::from("name"), String::from("Alice"));
+//     map.insert(String::from("city"), String::from("Mumbai"));
+
+//     // .get() returns Option<&String>, not String directly.
+//     // Option means: either Some(value) or None — no null pointers in Rust.
+//     let result = map.get("name");
+
+//     // Pattern matching on Option — the idiomatic Rust way
+//     match result {
+//         Some(value) => println!("Found: {}", value),
+//         None => println!("Key not found"),
+//     }
+
+//     // Try a key that doesn't exist
+//     let missing = map.get("age");
+//     match missing {
+//         Some(value) => println!("Found: {}", value),
+//         None => println!("Key not found"),   // this one prints
+//     }
+
+//     // Remove a key
+//     map.remove("city");
+//     //{:?} prints the entire map
+//     println!("After delete: {:?}", map);  // {:?} is debug printing
+// }
+
+////phase two //////////////////////////
+
+// mod store;              // tells Rust: there's a module in store.rs
+// use store::KvStore;     // bring KvStore into scope
+
+// fn main() {
+//     let mut store = KvStore::new();
+
+//     store.set(String::from("name"), String::from("Alice"));
+//     store.set(String::from("age"),  String::from("30"));
+
+//     // get() returns Option — we use match to handle both cases
+//     match store.get("name") {
+//         Some(val) => println!("name = {}", val),
+//         None      => println!("name not found"),
+//     }
+
+//     store.delete("age");
+
+//     match store.get("age") {
+//         Some(val) => println!("age = {}", val),
+//         None      => println!("age was deleted"),   // this one prints
+//     }
+// }
+
+//////////////////////////////////phase three////////////////////////////////////////////
+//////learning part
+// mod store;
+// use std::sync::{Arc, RwLock};
+// use std::thread;
+
+// fn main() {
+//     // Arc<RwLock<i32>> — a shared, thread-safe integer
+//     // Arc::new() wraps the value
+//     let shared_counter = Arc::new(RwLock::new(0i32));
+//     //  
+//     let mut handles = vec![];
+
+//     for i in 0..5 {
+//         // Arc::clone() gives this thread its own "handle" to the same data
+//         // It doesn't copy the data — just increments a reference count
+//         let counter = Arc::clone(&shared_counter);
+
+//         let handle = thread::spawn(move || {
+//             // .write() locks for writing — blocks until no readers or writers
+//             // Returns a guard — lock releases automatically when guard is dropped
+//             //RwLockWriteGuard->"a key to the locked room"
+
+//             //.unwrap gives the value.
+//             let mut val = counter.write().unwrap();
+//             *val += 1;
+//             println!("Thread {} incremented to {}", i, *val);
+//         });
+
+//         handles.push(handle);
+//     }
+
+//     // Wait for all threads to finish
+//     for handle in handles {
+//         //join() = "wait and tell me how it ended"
+//         //unwrap here is like - if it worked i'll let you continue else i'll crash
+//         handle.join().unwrap();
+//     }
+
+//     // .read() locks for reading — multiple threads can hold this simultaneously
+//     let final_val = shared_counter.read().unwrap();
+//     println!("Final value: {}", *final_val);
+// }
+//////////phase 4/////////////////////////////////////
+// mod store;
+// use store::KvStore;
+// use std::thread;
+
+// fn main() {
+//     let store = KvStore::new();
+//     let mut handles = vec![];
+
+//     // Spawn 5 writer threads
+//     for i in 0..5 {
+//         let s = store.clone();
+//         let handle = thread::spawn(move || {
+//             s.set(format!("key{}", i), format!("val{}", i));
+//             println!("Thread {} wrote key{}", i, i);
+//         });
+//         handles.push(handle);
+//     }
+
+//     for handle in handles {
+//         handle.join().unwrap();
+//     }
+
+//     // Read everything back from the main thread
+//     for i in 0..5 {
+//         let key = format!("key{}", i);
+//         //we are delibrately asking for 01234 ka values hence order is correct.
+//         //even if the writes happens randomly
+//         println!("{} = {:?}", key, store.get(&key));
+//     }
+// }
+
+/////////////phase 4///////////////////////////////
+/// mod store;
